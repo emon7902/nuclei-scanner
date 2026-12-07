@@ -1,0 +1,24 @@
+$ .\.venv\Scripts\python.exe -m unittest discover -s tests -v
+test_bad_jsonl_is_error (test_app.ScannerTests.test_bad_jsonl_is_error) ... ok
+test_binary_missing (test_app.ScannerTests.test_binary_missing) ... ok
+test_exit_failure (test_app.ScannerTests.test_exit_failure) ... ok
+test_home (test_app.ScannerTests.test_home) ... ok
+test_invalid_allowlist (test_app.ScannerTests.test_invalid_allowlist) ... ok
+test_jsonl_download_after_successful_scan (test_app.ScannerTests.test_jsonl_download_after_successful_scan) ... ok
+test_jsonl_download_rejects_invalid_or_unknown_scan_id (test_app.ScannerTests.test_jsonl_download_rejects_invalid_or_unknown_scan_id) ... ok
+test_normal_jsonl_and_fixed_template (test_app.ScannerTests.test_normal_jsonl_and_fixed_template) ... ok
+test_timeout (test_app.ScannerTests.test_timeout) ... ok
+test_unauthorized_urls (test_app.ScannerTests.test_unauthorized_urls) ... ok
+test_zero_findings_distinguished_from_failure (test_app.ScannerTests.test_zero_findings_distinguished_from_failure) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.106s
+
+OK
+exit_code=0
+
+$ .\.venv\Scripts\python.exe tests\integration_smoke.py
+PASS: real Nuclei detected missing headers
+PASS: correct no-findings result
+PASS: external target was blocked
+exit_code=0

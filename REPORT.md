@@ -2,7 +2,7 @@
 
 - **Fork:** https://github.com/shiumahmedsowad-ui/nuclei-scanner
 - **Branch:** `improvement-severity-download`
-- **Commit:** `9b19f14` — Add downloadable JSONL scan results
+- **Implementation commit:** `9b19f14` — Add downloadable JSONL scan results
 
 ## Architecture
 
@@ -16,7 +16,7 @@ Before the change, Nuclei output was saved on disk, but the browser provided no 
 
 ## Tests and results
 
-The automated tests use Flask's test client. In the normal case, a mocked Nuclei process writes a JSONL finding; the test checks that the results page exposes a download link and that downloading it returns the exact JSONL bytes as an attachment with the expected media type. In the failure case, malformed and unknown scan IDs return HTTP 404. The full unit suite passed: **11 tests, 0 failures**. Existing tests also cover target authorization, missing scanner, scanner errors, timeouts, JSONL parsing, and empty results. Pylance reported no syntax errors in the changed Python files, and `git diff --check` passed.
+The automated tests use Flask's test client. In the normal case, a mocked Nuclei process writes a JSONL finding; the test checks that the results page exposes a download link and that downloading it returns the exact JSONL bytes as an attachment with the expected media type. In the failure case, malformed and unknown scan IDs return HTTP 404. The full unit suite passed: **11 tests, 0 failures**. The real-scanner integration smoke test also passed all three checks: missing headers were detected on a loopback test server, a server with the headers produced no findings, and an unauthorized external target was blocked. The logs are in `evidence/tests.log`.
 
 The suite can be run from the project directory on Windows after setting up the environment:
 
@@ -24,18 +24,21 @@ The suite can be run from the project directory on Windows after setting up the 
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-In the validation environment, the pre-existing `venv` could not start because its configuration referred to a missing base Python executable. I ran the tests with Python 3.14 and the already-installed project dependencies. A separate live Nuclei scan was not verified: Windows Application Control blocked the executable, so the unit tests confirm the Flask/download behavior with a mocked scanner process, not that the local Nuclei binary can launch.
+For the browser demonstration, Nuclei v3.11.1 was invoked through `NUCLEI_BIN`. The local practice site returned HTTP 200 and the live scan produced four informational missing-header findings. The browser's JSONL download returned HTTP 200 and matched the saved 14,426-byte output. Submitting `https://example.com/` to the Flask form returned HTTP 400 before Nuclei ran. These results and the JSONL file are saved in `evidence/`.
 
 ## Difficulty resolved and evidence
 
-One setup difficulty was that the practice page lives in `practice-site/`, while the original README command served the project root. I updated the documented server command to serve `practice-site/` directly, so the practice website appears at `http://127.0.0.1:8000`.
+One setup difficulty was that the practice page lives in `practice-site/`, while the original README command served the project root. I updated the documented server command to serve `practice-site/` directly, so the practice website appears at `http://127.0.0.1:8000`. During final evidence capture, the default ports were already occupied; I used loopback-only ports 18080 (practice site) and 18081 (Flask) and restricted `ALLOWED_ORIGINS` to the local practice origin.
 
-The JSONL download also needed to be restricted to files produced by this application. Using a generated scan ID and rejecting other ID formats resolved that without exposing a general file-serving route.
+Nuclei was not available as a `PATH` command, so the final run set `NUCLEI_BIN` to the installed executable's explicit path. This allowed the local scan to run without changing or bypassing Windows application-control settings. The JSONL download also needed to be restricted to files produced by this application; using a generated scan ID and rejecting other ID formats resolved that without exposing a general file-serving route.
 
-Attach your three screenshots separately with the submission:
+The organized evidence files are:
 
-1. The practice website open at `http://127.0.0.1:8000`.
-2. The scanner page before scanning, showing the authorized local target.
-3. The completed scan results, including the JSONL download link.
+- `evidence/01-practice-site.png` — local practice page.
+- `evidence/02-scanner-before.png` — scanner form before the scan.
+- `evidence/03-scan-results.png` — live findings and JSONL download link.
+- `evidence/04-validation-error.png` — unauthorized-target validation error.
+- `evidence/scan-results.jsonl` — raw output from the local practice scan.
+- `evidence/tests.log` and `evidence/runtime-verification.txt` — sanitized test and service checks.
 
-Include evidence that both local services were running as well—either one screenshot with both terminal windows visible or separate terminal screenshots. Do not describe a mocked unit test as a live scan. Before capturing a live-results screenshot, use an official Nuclei executable approved by the computer administrator; do not bypass the Application Control block.
+The runtime log records both local services returning HTTP 200. Only loopback practice targets were scanned.
