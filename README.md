@@ -72,13 +72,13 @@ Open **Terminal 1** in the `nuclei-scanner` folder and leave it running.
 **Windows (PowerShell)**
 
 ```powershell
-.\.venv\Scripts\python.exe -m http.server 8000 --bind 127.0.0.1
+.\.venv\Scripts\python.exe -m http.server 8000 --bind 127.0.0.1 --directory practice-site
 ```
 
 **macOS (Terminal)**
 
 ```bash
-./.venv/bin/python -m http.server 8000 --bind 127.0.0.1
+./.venv/bin/python -m http.server 8000 --bind 127.0.0.1 --directory practice-site
 ```
 
 The practice website is now available at **http://127.0.0.1:8000**.
@@ -109,7 +109,7 @@ Review the findings. To stop the application, press `Ctrl+C` in each terminal.
 2. Flask checks that it is an authorized laboratory target.
 3. Nuclei uses the included YAML template to inspect the HTTP response.
 4. Nuclei writes findings to `results/` as JSONL.
-5. Flask shows the findings in the browser.
+5. Flask shows the findings in the browser and offers a JSONL download for the completed scan.
 
 The template checks for four common headers: `X-Content-Type-Options`, `Content-Security-Policy`, `X-Frame-Options`, and `Referrer-Policy`.
 
@@ -143,6 +143,7 @@ This example rubric does not replace the official course assessment rules.
 - **Cannot open the scanner page:** check that Terminal 2 is still running.
 - **Port already in use:** stop another process using that port.
 - **Scanner error:** read the error displayed in your browser.
+- **Windows Application Control blocks Nuclei:** verify the executable came from the official release, then ask your administrator to review the block. Do not disable or work around the policy.
 
 To run the included automated checks from your project folder:
 

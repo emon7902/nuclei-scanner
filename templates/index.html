@@ -26,6 +26,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
 <p class="error" role="alert">Scan error: {{ error }}</p>
 {% elif completed %}
 <h2>Results for {{ target }}</h2>
+{% if scan_id %}
+<p><a href="{{ url_for('download_results', scan_id=scan_id) }}">Download JSONL results</a></p>
+{% endif %}
 {% if findings %}
 <table>
 <thead><tr><th>Severity</th><th>Template</th><th>Missing header</th><th>URL</th><th>Description</th></tr></thead>

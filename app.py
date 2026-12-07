@@ -1,12 +1,13 @@
 """Nuclei teaching scanner. Serve locally; scan only allowed origins."""
 import json
 import os
+import re
 import subprocess
 import uuid
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from flask import Flask, render_template, request
+from flask import Flask, abort, render_template, request, send_from_directory
 
 ROOT = Path(__file__).resolve().parent
 TEMPLATE = ROOT / "nuclei-templates" / "http-missing-security-headers.yaml"
@@ -51,7 +52,8 @@ def scan_target(target):
     if not TEMPLATE.is_file():
         raise RuntimeError("Bundled Nuclei template is missing.")
     RESULTS.mkdir(parents=True, exist_ok=True)
-    output = RESULTS / ("scan_" + uuid.uuid4().hex + ".jsonl")
+    scan_id = uuid.uuid4().hex
+    output = RESULTS / ("scan_" + scan_id + ".jsonl")
     cmd = [
         os.environ.get("NUCLEI_BIN", "nuclei"), "-u", target,
         "-t", str(TEMPLATE), "-jsonl", "-o", str(output),
@@ -82,12 +84,26 @@ def scan_target(target):
                         findings.append(finding)
         except (OSError, ValueError) as exc:
             raise RuntimeError("Invalid Nuclei JSONL output: " + str(exc)) from exc
-    return findings, message
+    return findings, message, scan_id if output.is_file() else None
 
 
 @app.get("/")
 def home():
     return render_template("index.html")
+
+
+@app.get("/results/<scan_id>.jsonl")
+def download_results(scan_id):
+    if re.fullmatch(r"[a-f0-9]{32}", scan_id) is None:
+        abort(404)
+    filename = "scan_" + scan_id + ".jsonl"
+    return send_from_directory(
+        RESULTS,
+        filename,
+        mimetype="application/x-ndjson",
+        as_attachment=True,
+        download_name=filename,
+    )
 
 
 @app.post("/scan")
@@ -98,11 +114,11 @@ def scan():
     except ValueError as exc:
         return render_template("index.html", target=target, error=str(exc)), 400
     try:
-        findings, stderr = scan_target(target)
+        findings, stderr, scan_id = scan_target(target)
     except RuntimeError as exc:
         return render_template("index.html", target=target, error=str(exc)), 502
     return render_template("index.html", target=target, findings=findings,
-                           stderr=stderr, completed=True)
+                           stderr=stderr, scan_id=scan_id, completed=True)
 
 
 if __name__ == "__main__":
