@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -81,6 +82,32 @@ class ScannerTests(unittest.TestCase):
             response = self.request("http://127.0.0.1:8000")
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"x-frame-options", response.data)
+
+    def test_jsonl_download_after_successful_scan(self):
+        jsonl = json.dumps({"info": {"name": "Header test", "severity": "info"}}) + "\n"
+
+        def run(cmd, **kwargs):
+            Path(cmd[cmd.index("-o") + 1]).write_bytes(jsonl.encode("utf-8"))
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+
+        with patch.object(scanner.subprocess, "run", side_effect=run):
+            response = self.request("http://127.0.0.1:8000")
+        self.assertEqual(response.status_code, 200)
+        match = re.search(rb'href="([^"]+\.jsonl)"', response.data)
+        self.assertIsNotNone(match)
+
+        download = self.client.get(match.group(1).decode())
+        try:
+            self.assertEqual(download.status_code, 200)
+            self.assertEqual(download.mimetype, "application/x-ndjson")
+            self.assertIn("attachment", download.headers["Content-Disposition"])
+            self.assertEqual(download.get_data(), jsonl.encode("utf-8"))
+        finally:
+            download.close()
+
+    def test_jsonl_download_rejects_invalid_or_unknown_scan_id(self):
+        self.assertEqual(self.client.get("/results/not-a-scan.jsonl").status_code, 404)
+        self.assertEqual(self.client.get("/results/" + "0" * 32 + ".jsonl").status_code, 404)
 
     def test_bad_jsonl_is_error(self):
         def run(cmd, **kwargs):
